@@ -7,7 +7,10 @@ authors = [
     { name = "robert baxter", email = "baxterrp@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "fastapi>=0.140.13",
+    "uvicorn[standard]>=0.51.0",
+]
 
 [project.scripts]
 ragservice = "ragservice:main"
@@ -15,3 +18,10 @@ ragservice = "ragservice:main"
 [build-system]
 requires = ["uv_build>=0.10.2,<0.11.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.411",
+    "pytest>=9.1.1",
+    "ruff>=0.16.0",
+]
