@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from fastapi import APIRouter, status
 
-router = APIRouter(prefix="/prompt", tags=["llm", "messages"])
+router = APIRouter(prefix="/ask", tags=["llm", "messages"])
 
 @router.post("", status_code=status.HTTP_200_OK)
 async def ask(request: QuestionRequest):
