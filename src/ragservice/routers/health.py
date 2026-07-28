@@ -9,9 +9,10 @@ router = APIRouter(prefix="/health", tags=["health_check"])
 @router.get("/")
 async def get_health():
     await asyncio.sleep(.1)
-    return HealthResponse("healthy")
+    return HealthResponse("healthy", 200)
 
 
 @dataclass
 class HealthResponse:
     status: str
+    code: int
