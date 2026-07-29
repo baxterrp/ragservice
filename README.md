@@ -18,8 +18,10 @@ curl -X POST http://localhost:8000/ingest \
 ```
 curl -X POST http://localhost:8000/ask \
   -H "Content-Type: application/json" \
-  -d '{"question": "What is the debt-to-income ratio ceiling for this program?"}'
+  -d '{"prompt": "What is the debt-to-income ratio ceiling for this program?"}'
 ```
+
+`/ask` searches the full indexed corpus, not just the document from the most recent `/ingest` call — retrieval is by relevance to the question, and the response's citations identify which source document actually answered it.
 
 ## Auth
 
@@ -27,10 +29,12 @@ Authentication follows the same pattern as askdocs and agentcli — secrets are 
 
 ```
 # .env
-AZURE_ENDPOINT=https://your-foundry-project.services.ai.azure.com/openai/v1
-AZURE_DEPLOYMENT=gpt-4o-mini
-AZURE_EMBEDDING_DEPLOYMENT=text-embedding-3-small
-AZURE_TOKENS_MAX=1024                  # optional, defaults to 1024
+ENDPOINT=https://your-foundry-project.services.ai.azure.com/openai/v1
+MODEL=gpt-4o-mini
+TOKENS_MAX=1024
+
+# Phase 2 (embeddings)
+EMBEDDING_MODEL=text-embedding-3-small
 
 # Phase 7 (pgvector backend)
 RAGSERVICE_BACKEND=azure-search         # or "pgvector"
