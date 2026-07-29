@@ -9,5 +9,8 @@ wheels/
 # Virtual environments
 .venv
 
+#environment
+.env
+
 #docs
 ragservice-phase-plan.pdf

@@ -1,19 +1,19 @@
 import asyncio
-from dataclasses import dataclass
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
+
+from ragservice.providers.azure_llm_provider import AzureLLMProvider, get_provider
+from ragservice.schemas import contracts
 
 router = APIRouter(prefix="/ask", tags=["llm", "messages"])
 
-@router.post("", status_code=status.HTTP_200_OK)
-async def ask(request: QuestionRequest):
-    await asyncio.sleep(.1)
-    return AnswerResponse("good prompt!")
 
-@dataclass
-class QuestionRequest:
-    prompt: str
-
-@dataclass
-class AnswerResponse:
-    answer: str
+@router.post(
+    "", status_code=status.HTTP_200_OK, response_model=contracts.AnswerResponse
+)
+async def ask(
+    request: contracts.QuestionRequest,
+    provider: AzureLLMProvider = Depends(get_provider),
+):
+    await asyncio.sleep(0.1)
+    return contracts.AnswerResponse(answer=f"good prompt! - {request.prompt}")
