@@ -2,7 +2,7 @@
 
 A FastAPI service that ingests financial documents over HTTP, chunks and embeds them into a vector index, and answers questions with grounded, cited responses. Project 4 of 6 in a regulated-document AI platform. Agentcli was "the model calls your code," ragservice is "put it behind an API and ground it," dual-backed by Azure AI Search and pgvector.
 
-**Status:** Phase 1 (typed contracts and DI) — done. Phase 2 (ingestion endpoint) next.
+**Status:** Phase 2 (ingestion endpoint) — done. Phase 3 (persistent vector search) next.
 
 ## Usage
 

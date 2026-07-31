@@ -7,3 +7,6 @@ class QuestionRequest(BaseModel):
 
 class AnswerResponse(BaseModel):
     answer: str
+
+
+type EmbeddingVector = list[float]

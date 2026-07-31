@@ -6,14 +6,16 @@ from ragservice.providers.azure_llm_provider import (
     AzureLLMProvider,
     get_azure_llm_provider_settings,
 )
+from ragservice.providers.chunk_store import ChunkStore
 from ragservice.routers import health, prompts
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    settings = get_azure_llm_provider_settings()
-    async with AzureLLMProvider(settings) as provider:
+    azure_settings = get_azure_llm_provider_settings()
+    async with AzureLLMProvider(azure_settings) as provider:
         app.state.provider = provider
+        app.state.chunk_store = ChunkStore()
         yield
 
 
