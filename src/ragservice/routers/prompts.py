@@ -3,7 +3,11 @@ import asyncio
 from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 
 from ragservice.chunking import chunk_lines
-from ragservice.providers.azure_llm_provider import AzureLLMProvider, get_provider
+from ragservice.providers.azure_llm_provider import AzureLLMProvider, get_llm_provider
+from ragservice.providers.azure_search_provider import (
+    AzureSearchProvider,
+    get_search_provider,
+)
 from ragservice.providers.chunk_store import ChunkRecord, ChunkStore, get_chunk_store
 from ragservice.schemas import contracts
 
@@ -15,7 +19,7 @@ router = APIRouter(tags=["llm", "messages"])
 )
 async def ask(
     request: contracts.QuestionRequest,
-    provider: AzureLLMProvider = Depends(get_provider),
+    provider: AzureLLMProvider = Depends(get_llm_provider),
 ):
     await asyncio.sleep(0.1)
     return contracts.AnswerResponse(answer=f"good prompt! - {request.prompt}")
@@ -26,8 +30,9 @@ async def ask(
 async def upload_file(
     file: UploadFile = File(...),
     source: str = Form(...),
-    provider: AzureLLMProvider = Depends(get_provider),
-    chunk_store: ChunkStore = Depends(get_chunk_store)
+    llm_provider: AzureLLMProvider = Depends(get_llm_provider),
+    search_provider: AzureSearchProvider = Depends(get_search_provider),
+    chunk_store: ChunkStore = Depends(get_chunk_store),
 ):
 
     # chunk file
@@ -37,12 +42,15 @@ async def upload_file(
     chunks = list(chunk_lines(lines, 10))
 
     # get file embedding
-    embedding = await provider.embed(chunks=chunks)
+    embedding = await llm_provider.embed(chunks=chunks)
 
     # combine and save chunks and embeddings tuple[str, [float]]
     mapped_embedded_chunks = list(zip(chunks, embedding, strict=True))
-    chunk_store.add([ChunkRecord(text=text, source=source, embedding=vector) for (text, vector) in mapped_embedded_chunks])
+    chunk_store.add(
+        [
+            ChunkRecord(text=text, source=source, embedding=vector)
+            for (text, vector) in mapped_embedded_chunks
+        ]
+    )
 
-    return {
-        "chunks": len(chunk_store)
-    }
+    return {"chunks": len(chunk_store)}

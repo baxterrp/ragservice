@@ -6,7 +6,6 @@ from typing import Any, Self
 from azure.identity.aio import DefaultAzureCredential, get_bearer_token_provider
 from fastapi import Request
 from openai import AsyncOpenAI
-from openai.types import CreateEmbeddingResponse
 from openai.types.chat import (
     ChatCompletion,
 )
@@ -15,12 +14,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from ragservice.schemas.contracts import EmbeddingVector
 
 
-def get_provider(request: Request) -> AzureLLMProvider:
-    return request.app.state.provider
+def get_llm_provider(request: Request) -> AzureLLMProvider:
+    return request.app.state.llm_provider
 
 
 class AzureLLMProviderSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env")
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="LLM_")
     endpoint: str
     llm_model: str
     embedding_model: str
