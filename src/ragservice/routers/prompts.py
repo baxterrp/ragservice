@@ -53,4 +53,7 @@ async def upload_file(
         ]
     )
 
+    test_search_result = await search_provider.search(query="test query") 
+    print(f"Search result: {test_search_result}")
+
     return {"chunks": len(chunk_store)}
