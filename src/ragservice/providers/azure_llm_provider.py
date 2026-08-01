@@ -19,7 +19,9 @@ def get_llm_provider(request: Request) -> AzureLLMProvider:
 
 
 class AzureLLMProviderSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_prefix="LLM_", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_prefix="LLM_", extra="ignore"
+    )
     endpoint: str
     llm_model: str
     embedding_model: str

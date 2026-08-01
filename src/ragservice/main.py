@@ -18,9 +18,10 @@ from ragservice.routers import health, prompts
 async def lifespan(app: FastAPI):
     azure_settings = get_azure_llm_provider_settings()
     search_settings = get_azure_search_provider_settings()
-    async with AzureLLMProvider(azure_settings) as llm_provider, AzureSearchProvider(
-        search_settings
-    ) as search_provider:
+    async with (
+        AzureLLMProvider(azure_settings) as llm_provider,
+        AzureSearchProvider(search_settings) as search_provider,
+    ):
         app.state.llm_provider = llm_provider
         app.state.search_provider = search_provider
         app.state.chunk_store = ChunkStore()
