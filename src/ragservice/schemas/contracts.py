@@ -21,3 +21,9 @@ class ChunkRecord:
     text: str
     source: str
     embedding: EmbeddingVector
+
+@dataclass 
+class EmbeddingSearchResult:
+    text: str
+    source: str
+    score: float

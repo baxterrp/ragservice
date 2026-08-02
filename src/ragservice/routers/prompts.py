@@ -19,10 +19,17 @@ router = APIRouter(tags=["llm", "messages"])
 )
 async def ask(
     request: contracts.QuestionRequest,
-    provider: AzureLLMProvider = Depends(get_llm_provider),
+    llm_provider: AzureLLMProvider = Depends(get_llm_provider),
+    search_provider: AzureSearchProvider = Depends(get_search_provider)
 ):
-    await asyncio.sleep(0.1)
-    return contracts.AnswerResponse(answer=f"good prompt! - {request.prompt}")
+    prompt_embedding = await llm_provider.embed(chunks=[request.prompt])
+    (embedding,) = prompt_embedding  # Unpack the single embedding from the list
+    result = await search_provider.search(vector=embedding, k=5)
+
+    for r in result:
+        print(r.text)
+
+    return contracts.AnswerResponse(answer="you guessed it, this is a stub response for now")
 
 
 # POST /ingest accepting text documents with metadata:
@@ -43,7 +50,7 @@ async def upload_file(
     # get file embedding
     embedding = await llm_provider.embed(chunks=chunks)
 
-    # combine and save chunks and embeddings tuple[str, [float]]
+    # combine and save chunks and embeddings as ChunkRecord objects
     mapped_embedded_chunks = list(zip(chunks, embedding, strict=True))
     document_hash = hashlib.sha256(raw_file).hexdigest()
 
@@ -58,5 +65,7 @@ async def upload_file(
         for (offset, (text, vector)) in enumerate(mapped_embedded_chunks)
     ]
 
+    # upload to Azure Search
     await search_provider.upload(chunk_records)
+
     return {"chunks": len(chunk_records), "document_hash": document_hash}

@@ -14,10 +14,11 @@ from azure.search.documents.indexes.models import (
     VectorSearch,
     VectorSearchProfile,
 )
+from azure.search.documents.models import VectorizedQuery
 from fastapi import Request
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from ragservice.schemas.contracts import ChunkRecord
+from ragservice.schemas.contracts import ChunkRecord, EmbeddingVector, EmbeddingSearchResult
 
 
 class SearchProviderSettings(BaseSettings):
@@ -48,11 +49,15 @@ class AzureSearchProvider:
             credential=self._credential,
         )
 
-    async def search(self, query: str) -> Any:
-        # Implement the search logic here using the Azure Search API
-        # For now, we'll just return a placeholder response
-        await asyncio.sleep(0.1)  # Simulate an async operation
-        return {"results": f"Search results for query: {query} from {self._endpoint}"}
+    async def search(self, vector: EmbeddingVector, k: int) -> list[EmbeddingSearchResult]:
+        query = VectorizedQuery(vector=vector, k_nearest_neighbors=k, fields="embedding")
+        results = await self._search_client.search(
+            search_text=None,
+            vector_queries=[query],
+            select=["text", "source"],
+            top=k
+        )
+        return [EmbeddingSearchResult(text=item["text"], source=item["source"], score=item["@search.score"]) async for item in results]
 
     async def upload(self, records: list[ChunkRecord]) -> None:
         chunk_documents = [
