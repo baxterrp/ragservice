@@ -7,6 +7,8 @@ from ragservice.schemas.contracts import EmbeddingVector
 
 @dataclass
 class ChunkRecord:
+    id: str
+    document_hash: str
     text: str
     source: str
     embedding: EmbeddingVector

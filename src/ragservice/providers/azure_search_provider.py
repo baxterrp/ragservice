@@ -3,6 +3,7 @@ from functools import lru_cache
 from typing import Any, Self
 
 from azure.identity.aio import DefaultAzureCredential
+from azure.search.documents.aio import SearchClient
 from azure.search.documents.indexes.aio import SearchIndexClient
 from azure.search.documents.indexes.models import (
     HnswAlgorithmConfiguration,
@@ -34,9 +35,16 @@ def get_search_provider(request: Request) -> AzureSearchProvider:
 
 
 class AzureSearchProvider:
+    INDEX_NAME = "rag-service-index"
+
     def __init__(self, settings: SearchProviderSettings):
         self._endpoint = settings.endpoint
         self._credential = DefaultAzureCredential()
+        self._search_client = SearchClient(
+            endpoint=self._endpoint,
+            index_name=self.INDEX_NAME,
+            credential=self._credential,
+        )
 
     async def search(self, query: str) -> Any:
         # Implement the search logic here using the Azure Search API
@@ -47,7 +55,7 @@ class AzureSearchProvider:
     async def create_or_update_index(self) -> Any:
         client = SearchIndexClient(endpoint=self._endpoint, credential=self._credential)
         index = SearchIndex(
-            name="rag-service-index",
+            name=self.INDEX_NAME,
             fields=[
                 SimpleField(name="id", type=SearchFieldDataType.STRING, key=True),
                 SearchField(
@@ -79,6 +87,7 @@ class AzureSearchProvider:
         await client.close()
 
     async def __aexit__(self, *args) -> None:
+        await self._search_client.close()
         await self._credential.close()
 
     async def __aenter__(self) -> Self:
