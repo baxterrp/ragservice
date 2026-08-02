@@ -10,7 +10,6 @@ from ragservice.providers.azure_search_provider import (
     AzureSearchProvider,
     get_azure_search_provider_settings,
 )
-from ragservice.providers.chunk_store import ChunkStore
 from ragservice.routers import health, prompts
 
 
@@ -24,7 +23,6 @@ async def lifespan(app: FastAPI):
     ):
         app.state.llm_provider = llm_provider
         app.state.search_provider = search_provider
-        app.state.chunk_store = ChunkStore()
         yield
 
 

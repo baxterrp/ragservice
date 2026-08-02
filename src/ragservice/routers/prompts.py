@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 
@@ -8,7 +9,6 @@ from ragservice.providers.azure_search_provider import (
     AzureSearchProvider,
     get_search_provider,
 )
-from ragservice.providers.chunk_store import ChunkRecord, ChunkStore, get_chunk_store
 from ragservice.schemas import contracts
 
 router = APIRouter(tags=["llm", "messages"])
@@ -32,7 +32,6 @@ async def upload_file(
     source: str = Form(...),
     llm_provider: AzureLLMProvider = Depends(get_llm_provider),
     search_provider: AzureSearchProvider = Depends(get_search_provider),
-    chunk_store: ChunkStore = Depends(get_chunk_store),
 ):
 
     # chunk file
@@ -46,11 +45,18 @@ async def upload_file(
 
     # combine and save chunks and embeddings tuple[str, [float]]
     mapped_embedded_chunks = list(zip(chunks, embedding, strict=True))
-    chunk_store.add(
-        [
-            ChunkRecord('', '', text=text, source=source, embedding=vector)
-            for (text, vector) in mapped_embedded_chunks
-        ]
-    )
+    document_hash = hashlib.sha256(raw_file).hexdigest()
 
-    return {"chunks": len(chunk_store)}
+    chunk_records = [
+        contracts.ChunkRecord(
+            id=hashlib.sha256(f"{document_hash}{offset}".encode()).hexdigest(),
+            document_hash=document_hash,
+            text=text,
+            source=source,
+            embedding=vector,
+        )
+        for (offset, (text, vector)) in enumerate(mapped_embedded_chunks)
+    ]
+
+    await search_provider.upload(chunk_records)
+    return {"chunks": len(chunk_records), "document_hash": document_hash}

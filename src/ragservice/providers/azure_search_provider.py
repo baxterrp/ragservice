@@ -17,6 +17,8 @@ from azure.search.documents.indexes.models import (
 from fastapi import Request
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from ragservice.schemas.contracts import ChunkRecord
+
 
 class SearchProviderSettings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -51,6 +53,19 @@ class AzureSearchProvider:
         # For now, we'll just return a placeholder response
         await asyncio.sleep(0.1)  # Simulate an async operation
         return {"results": f"Search results for query: {query} from {self._endpoint}"}
+
+    async def upload(self, records: list[ChunkRecord]) -> None:
+        chunk_documents = [
+            {
+                "id": record.id,
+                "text": record.text,
+                "source": record.source,
+                "embedding": record.embedding,
+            }
+            for record in records
+        ]
+
+        await self._search_client.merge_or_upload_documents(documents=chunk_documents)
 
     async def create_or_update_index(self) -> Any:
         client = SearchIndexClient(endpoint=self._endpoint, credential=self._credential)
