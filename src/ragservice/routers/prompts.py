@@ -48,7 +48,7 @@ async def upload_file(
     mapped_embedded_chunks = list(zip(chunks, embedding, strict=True))
     chunk_store.add(
         [
-            ChunkRecord(text=text, source=source, embedding=vector)
+            ChunkRecord('', '', text=text, source=source, embedding=vector)
             for (text, vector) in mapped_embedded_chunks
         ]
     )
