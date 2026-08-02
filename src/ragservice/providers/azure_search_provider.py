@@ -1,4 +1,3 @@
-import asyncio
 from functools import lru_cache
 from typing import Any, Self
 
@@ -18,7 +17,11 @@ from azure.search.documents.models import VectorizedQuery
 from fastapi import Request
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from ragservice.schemas.contracts import ChunkRecord, EmbeddingVector, EmbeddingSearchResult
+from ragservice.schemas.contracts import (
+    ChunkRecord,
+    EmbeddingSearchResult,
+    EmbeddingVector,
+)
 
 
 class SearchProviderSettings(BaseSettings):
