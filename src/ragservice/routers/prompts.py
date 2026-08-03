@@ -19,16 +19,57 @@ router = APIRouter(tags=["llm", "messages"])
 async def ask(
     request: contracts.QuestionRequest,
     llm_provider: AzureLLMProvider = Depends(get_llm_provider),
-    search_provider: AzureSearchProvider = Depends(get_search_provider)
+    search_provider: AzureSearchProvider = Depends(get_search_provider),
 ):
+    # get vector embedding for the prompt
     prompt_embedding = await llm_provider.embed(chunks=[request.prompt])
-    (embedding,) = prompt_embedding  # Unpack the single embedding from the list
-    result = await search_provider.search(vector=embedding, k=5)
 
-    for r in result:
-        print(r.text)
+    # Unpack the single embedding from the list
+    (embedding,) = prompt_embedding
 
-    return contracts.AnswerResponse(answer="you guessed it, this is a stub response for now")
+    # search for relevant chunks in Azure Search
+    search_result = await search_provider.search(
+        vector=embedding,
+        k=5,
+        search_text=request.prompt if request.hybrid else None,
+    )
+
+    indexed_prompts = [
+        f"[{index}] [source: {item.source}] [context: {item.text}]" for index, item in enumerate(search_result, start=1)
+    ]
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "Answer only using the numbered context below. "
+                "Cite every chunk number that contributed any fact in your answer, not just the primary one "
+                "If the answer isn't in the provided context, say so explicitly rather than guessing."
+            ),
+        },
+        {
+            "role": "user",
+            "content": f"{'\n\n'.join(indexed_prompts)}\n\nQuestion: {request.prompt}",
+        },
+    ]
+
+    answer = await llm_provider.ask(messages=messages)
+    cited_chunks = (
+        [
+            contracts.CitedChunk(
+                text=search_result[index - 1].text,
+                source=search_result[index - 1].source,
+                score=search_result[index - 1].score,
+            )
+            for index in answer.cited_chunks
+        ]
+        if answer and answer.cited_chunks
+        else None
+    )
+
+    return contracts.AnswerResponse(
+        answer=answer.answer if answer else "No answer generated.",
+        cited_chunks=cited_chunks,
+    )
 
 
 # POST /ingest accepting text documents with metadata:

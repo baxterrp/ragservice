@@ -5,10 +5,23 @@ from pydantic import BaseModel
 
 class QuestionRequest(BaseModel):
     prompt: str
+    hybrid: bool = False
+
+
+class CitedPromptResponse(BaseModel):
+    answer: str
+    cited_chunks: list[int]
+
+
+class CitedChunk(BaseModel):
+    text: str
+    source: str
+    score: float
 
 
 class AnswerResponse(BaseModel):
     answer: str
+    cited_chunks: list[CitedChunk] | None = None
 
 
 type EmbeddingVector = list[float]
@@ -22,7 +35,8 @@ class ChunkRecord:
     source: str
     embedding: EmbeddingVector
 
-@dataclass 
+
+@dataclass
 class EmbeddingSearchResult:
     text: str
     source: str

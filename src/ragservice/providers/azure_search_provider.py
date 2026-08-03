@@ -52,15 +52,24 @@ class AzureSearchProvider:
             credential=self._credential,
         )
 
-    async def search(self, vector: EmbeddingVector, k: int) -> list[EmbeddingSearchResult]:
-        query = VectorizedQuery(vector=vector, k_nearest_neighbors=k, fields="embedding")
+    async def search(
+        self, vector: EmbeddingVector, k: int, search_text: str | None = None
+    ) -> list[EmbeddingSearchResult]:
+        query = VectorizedQuery(
+            vector=vector, k_nearest_neighbors=k, fields="embedding"
+        )
         results = await self._search_client.search(
-            search_text=None,
+            search_text=search_text,
             vector_queries=[query],
             select=["text", "source"],
-            top=k
+            top=k,
         )
-        return [EmbeddingSearchResult(text=item["text"], source=item["source"], score=item["@search.score"]) async for item in results]
+        return [
+            EmbeddingSearchResult(
+                text=item["text"], source=item["source"], score=item["@search.score"]
+            )
+            async for item in results
+        ]
 
     async def upload(self, records: list[ChunkRecord]) -> None:
         chunk_documents = [

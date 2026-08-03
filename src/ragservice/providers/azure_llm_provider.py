@@ -11,7 +11,7 @@ from openai.types.chat import (
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from ragservice.schemas.contracts import EmbeddingVector
+from ragservice.schemas.contracts import EmbeddingVector, CitedPromptResponse
 
 
 def get_llm_provider(request: Request) -> AzureLLMProvider:
@@ -61,15 +61,14 @@ class AzureLLMProvider:
     async def ask(
         self,
         messages: list[Any],
-        tools: list[Any],
-    ) -> ChatCompletion:
-        return await self._client.chat.completions.create(
+    ) -> CitedPromptResponse | None:
+        response = await self._client.chat.completions.parse(
             model=self._llm_model,
             messages=messages,
-            stream=False,
-            tools=tools,
             max_tokens=self._tokens_max,
+            response_format=CitedPromptResponse,
         )
+        return response.choices[0].message.parsed
 
     async def embed(self, chunks: list[str]) -> list[EmbeddingVector]:
         batches = batched(chunks, self._chunk_size)
