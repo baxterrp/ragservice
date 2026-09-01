@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import AsyncIterator
 from functools import lru_cache
 from itertools import batched
 from typing import Any, Self
@@ -6,12 +7,9 @@ from typing import Any, Self
 from azure.identity.aio import DefaultAzureCredential, get_bearer_token_provider
 from fastapi import Request
 from openai import AsyncOpenAI
-from openai.types.chat import (
-    ChatCompletion,
-)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from ragservice.schemas.contracts import EmbeddingVector, CitedPromptResponse
+from ragservice.schemas.contracts import EmbeddingVector
 
 
 def get_llm_provider(request: Request) -> AzureLLMProvider:
@@ -61,14 +59,19 @@ class AzureLLMProvider:
     async def ask(
         self,
         messages: list[Any],
-    ) -> CitedPromptResponse | None:
-        response = await self._client.chat.completions.parse(
+    ) -> AsyncIterator[str]:
+        stream = await self._client.chat.completions.create(
             model=self._llm_model,
             messages=messages,
             max_tokens=self._tokens_max,
-            response_format=CitedPromptResponse,
+            stream=True,
         )
-        return response.choices[0].message.parsed
+        async for chunk in stream:
+            if not chunk.choices:
+                continue
+            delta = chunk.choices[0].delta.content
+            if delta:
+                yield delta
 
     async def embed(self, chunks: list[str]) -> list[EmbeddingVector]:
         batches = batched(chunks, self._chunk_size)

@@ -1,6 +1,9 @@
 import hashlib
+import json
+import re
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile, status
+from fastapi.responses import StreamingResponse
 
 from ragservice.chunking import chunk_lines
 from ragservice.providers.azure_llm_provider import AzureLLMProvider, get_llm_provider
@@ -13,9 +16,7 @@ from ragservice.schemas import contracts
 router = APIRouter(tags=["llm", "messages"])
 
 
-@router.post(
-    "/ask", status_code=status.HTTP_200_OK, response_model=contracts.AnswerResponse
-)
+@router.post("/ask", status_code=status.HTTP_200_OK)
 async def ask(
     request: contracts.QuestionRequest,
     llm_provider: AzureLLMProvider = Depends(get_llm_provider),
@@ -35,14 +36,17 @@ async def ask(
     )
 
     indexed_prompts = [
-        f"[{index}] [source: {item.source}] [context: {item.text}]" for index, item in enumerate(search_result, start=1)
+        f"[{index}] [source: {item.source}] [context: {item.text}]"
+        for index, item in enumerate(search_result, start=1)
     ]
     messages = [
         {
             "role": "system",
             "content": (
                 "Answer only using the numbered context below. "
-                "Cite every chunk number that contributed any fact in your answer, not just the primary one "
+                "Every claim must be followed by its source in the exact format [N], "
+                "where N is the chunk number — e.g. 'Revenue grew 12% [2].' "
+                "Do not say 'chunk N' or refer to sources any other way. "
                 "If the answer isn't in the provided context, say so explicitly rather than guessing."
             ),
         },
@@ -52,24 +56,37 @@ async def ask(
         },
     ]
 
-    answer = await llm_provider.ask(messages=messages)
-    cited_chunks = (
-        [
-            contracts.CitedChunk(
-                text=search_result[index - 1].text,
-                source=search_result[index - 1].source,
-                score=search_result[index - 1].score,
-            )
-            for index in answer.cited_chunks
-        ]
-        if answer and answer.cited_chunks
-        else None
+    return StreamingResponse(
+        stream_response(
+            messages=messages, search_result=search_result, llm_provider=llm_provider
+        ),
+        media_type="text/event-stream",
     )
 
-    return contracts.AnswerResponse(
-        answer=answer.answer if answer else "No answer generated.",
-        cited_chunks=cited_chunks,
-    )
+
+async def stream_response(
+    messages: list[dict[str, str]],
+    search_result: list[contracts.EmbeddingSearchResult],
+    llm_provider: AzureLLMProvider,
+):
+    deltas = []
+
+    async for delta in llm_provider.ask(messages=messages):
+        deltas.append(delta)
+        yield f"event: token\ndata: {delta}\n\n"
+
+    full_answer = "".join(deltas)
+
+    # get citations marked as [N] in the answer
+    cited_numbers = sorted({int(n) for n in re.findall(r"\[(\d+)\]", full_answer)})
+
+    # compose citations as source: text pairs for the cited chunks
+    citations = [
+        {"source": search_result[i - 1].source, "text": search_result[i - 1].text}
+        for i in cited_numbers
+        if 0 < i <= len(search_result)
+    ]
+    yield f"event: citations\ndata: {json.dumps(citations)}\n\n"
 
 
 # POST /ingest accepting text documents with metadata:
